@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>臺灣即時有感地震通知｜中央氣象署</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--panel2:#18263d;--line:#2a3b55;--text:#edf4ff;--muted:#9fb0c8;--accent:#55c2ff;--good:#42d392;--warn:#ffca66;--danger:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172b46 0,#0b1220 55%);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;font-size:12px}.title{font-size:clamp(25px,4vw,38px);font-weight:800;margin:5px 0}.sub{color:var(--muted);margin:0}
+.pill{border:1px solid var(--line);background:#14233a;border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:22px}.card{background:linear-gradient(145deg,rgba(24,38,61,.96),rgba(15,27,44,.96));border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 32px #0002}
+.card h2{font-size:17px;margin:0 0 14px}.hero{min-height:260px}.herohead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.mag{font-size:58px;line-height:1;font-weight:850;letter-spacing:-.05em}.mag small{font-size:14px;color:var(--muted);letter-spacing:0;font-weight:600}
+.loc{font-size:20px;font-weight:700;margin:12px 0 4px}.muted{color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+.metric{background:#0e192a;border:1px solid #243650;border-radius:12px;padding:12px}.metric b{display:block;font-size:19px;margin-top:3px}.metric span{font-size:12px;color:var(--muted)}
+.status{display:inline-flex;align-items:center;gap:7px;color:var(--good);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}button{border:0;border-radius:10px;padding:10px 14px;background:var(--accent);color:#071525;font-weight:750;cursor:pointer}button.secondary{background:#243650;color:var(--text);border:1px solid #3a506e}button:disabled{opacity:.55;cursor:wait}
+.field{display:flex;gap:8px;margin-top:8px}input{min-width:0;flex:1;background:#0b1627;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--text)}
+.note{font-size:12px;color:var(--muted);margin:9px 0 0}.intensities{display:flex;gap:8px;flex-wrap:wrap}.intensity{padding:8px 11px;border-radius:10px;background:#0e192a;border:1px solid var(--line);font-size:13px}.intensity b{margin-left:5px}
+.list{display:grid;gap:9px}.event{padding:13px;border:1px solid var(--line);border-radius:12px;background:#0e192a;cursor:pointer}.event:hover{border-color:var(--accent)}.eventtop{display:flex;justify-content:space-between;gap:10px}.event strong{font-size:16px}.tag{font-size:11px;color:var(--warn)}.empty{color:var(--muted);padding:22px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+.footer{margin-top:18px;color:var(--muted);font-size:12px}.error{color:var(--danger);white-space:pre-wrap;font-size:13px;margin-top:10px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}.card{padding:16px}}@media(max-width:420px){.metrics{grid-template-columns:1fr 1fr}.mag{font-size:48px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><div class="eyebrow">CWA · EARTHQUAKE MONITOR</div><div class="title">臺灣有感地震通知</div><p class="sub">中央氣象署顯著有感地震報告 · E-A0015-001</p></div>
+    <div class="pill" id="connection">尚未連線</div>
+  </header>
+
+  <section class="grid">
+    <article class="card hero">
+      <div class="herohead"><h2>最新地震報告</h2><span class="status"><i class="dot"></i><span id="liveStatus">等待資料</span></span></div>
+      <div id="latest">
+        <div class="empty">請輸入中央氣象署 API 授權碼，開始取得地震資料。</div>
+      </div>
+      <div class="actions"><button id="refreshBtn">立即更新</button><button class="secondary" id="notifyBtn">啟用桌面通知</button></div>
+      <div class="note" id="updatedAt">尚未更新</div>
+      <div class="error" id="error"></div>
+    </article>
+
+    <aside class="card">
+      <h2>資料連線設定</h2>
+      <label for="apiKey" class="muted">CWA API 授權碼</label>
+      <div class="field"><input id="apiKey" type="password" placeholder="貼上 CWA-xxxxxxxx-...." autocomplete="off"><button id="connectBtn">連線</button></div>
+      <p class="note">授權碼只保留在此頁面記憶體中，不會寫入檔案或瀏覽器儲存空間。請勿把含有授權碼的網址公開分享。</p>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <h2>通知與更新</h2>
+      <div class="metric"><span>自動更新間隔</span><b>60 秒</b></div>
+      <p class="note">此資料集為「不定期更新」，網頁每 60 秒重新查詢一次；不是秒級地震速報或地震預警。</p>
+      <p class="note">桌面通知需由使用者點擊啟用，且瀏覽器及作業系統允許通知。</p>
+    </aside>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <h2>各地最大震度</h2>
+      <div id="intensityList" class="intensities"><span class="muted">尚無資料</span></div>
+      <p class="note">顯示 API 報告內可解析的縣市／地區震度。</p>
+    </article>
+    <article class="card">
+      <h2>資料來源</h2>
+      <p style="margin:0 0 8px"><b>中央氣象署開放資料平台</b></p>
+      <p class="muted" style="margin:0">資料集：E-A0015-001<br>資料內容：顯著有感地震報告</p>
+      <p class="note"><a style="color:var(--accent)" href="https://opendata.cwa.gov.tw/dataset/earthquake" target="_blank" rel="noopener">開啟官方地震資料主題</a></p>
+    </article>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>近期地震紀錄</h2>
+    <div id="history" class="list"><div class="empty">連線後顯示資料</div></div>
+  </section>
+  <div class="footer">資料以中央氣象署發布內容為準。本頁為資訊展示工具，不提供地震預測或避難警報；遇有搖晃請依官方防災指引採取「趴下、掩護、穩住」。</div>
+</div>
+
+<script>
+const API = "https://opendata.cwa.gov.tw/api/v1/rest/datastore/E-A0015-001";
+const POLL_MS = 60000;
+let timer = null, knownIds = new Set(), currentEvents = [];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function getPath(obj, path, fallback="") {
+  return path.split(".").reduce((v,k)=>v && v[k] !== undefined ? v[k] : undefined,obj) ?? fallback;
+}
+function normalize(raw) {
+  // 新舊格式相容：舊格式為 EarthquakeInfo/Intensity 巢狀物件；
+  // 扁平格式則直接提供 OriginTime、MagnitudeValue 等欄位。
+  const info = raw.EarthquakeInfo || {};
+  const epi = info.Epicenter || {};
+  const mag = info.EarthquakeMagnitude || {};
+  const intensity = raw.Intensity || {};
+  let areas = intensity.ShakingArea || raw.ShakingArea || [];
+  if (!Array.isArray(areas)) areas = [];
+  if (!areas.length && raw.CountyName) {
+    areas = [{CountyName:raw.CountyName, AreaIntensity:raw.AreaIntensity, AreaDesc:raw.AreaDesc}];
+  }
+  const areaMap = new Map();
+  for (const a of areas) {
+    const names = String(a.CountyName || a.AreaDesc || "其他地區").split(/[、,，]/).map(x=>x.trim()).filter(Boolean);
+    for (const name of names) {
+      const val = a.AreaIntensity ?? a.SeismicIntensity ?? "";
+      if (val !== "" && !areaMap.has(name)) areaMap.set(name, val);
+    }
+  }
+  const time = info.OriginTime || raw.OriginTime || raw.time || "";
+  const no = raw.EarthquakeNo || raw.no || raw.id || time;
+  return {
+    id:String(no), no:String(no),
+    time, location:epi.Location || raw.Location || raw.loc || raw.ReportContent || "位置資料未提供",
+    lat:epi.EpicenterLatitude ?? raw.EpicenterLatitude ?? raw.lat ?? null,
+    lon:epi.EpicenterLongitude ?? raw.EpicenterLongitude ?? raw.lon ?? null,
+    depth:info.FocalDepth ?? raw.FocalDepth ?? raw.depth ?? null,
+    magnitude:mag.MagnitudeValue ?? raw.MagnitudeValue ?? raw.mag ?? null,
+    magnitudeType:mag.MagnitudeType || raw.MagnitudeType || "規模",
+    content:raw.ReportContent || "",
+    web:raw.Web || "",
+    map:raw.ShakemapImageURI || "",
+    areas:[...areaMap.entries()].map(([name,value])=>({name,value}))
+  };
+}
+function parsePayload(data) {
+  const records = data?.records || {};
+  let rows = records.Earthquake || records.earthquake || records;
+  if (!Array.isArray(rows)) {
+    // 部分扁平回傳可能將資料放在 records 中的其他陣列
+    rows = Object.values(records).find(v=>Array.isArray(v)) || [];
+  }
+  const grouped = new Map();
+  for (const row of rows) {
+    const item = normalize(row);
+    if (!item.time && !item.no) continue;
+    // 扁平資料可能一個地震重複多列（每縣市／測站一列），依地震編號合併。
+    const key = item.no || item.time;
+    if (!grouped.has(key)) grouped.set(key,item);
+    else {
+      const prev = grouped.get(key);
+      for (const a of item.areas) if (!prev.areas.some(x=>x.name===a.name)) prev.areas.push(a);
+    }
+  }
+  return [...grouped.values()].sort((a,b)=>new Date(b.time)-new Date(a.time));
+}
+function dateText(value) {
+  if (!value) return "時間未提供";
+  const d = new Date(value);
+  return isNaN(d) ? value : new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(d);
+}
+function intensityRank(v) {
+  const order=["0","1","2","3","4","5弱","5強","6弱","6強","7"];
+  const s=String(v).replace("級","");
+  return order.indexOf(s);
+}
+function maxIntensity(areas) {
+  return areas.reduce((best,a)=>intensityRank(a.value)>intensityRank(best)?a.value:best,"—");
+}
+function render(events) {
+  currentEvents=events;
+  const e=events[0];
+  if (!e) {$("latest").innerHTML='<div class="empty">目前 API 沒有回傳地震紀錄。</div>';return;}
+  const maxI=maxIntensity(e.areas);
+  $("latest").innerHTML=`
+    <div class="mag">${esc(e.magnitude ?? "—")} <small>${esc(e.magnitudeType)}</small></div>
+    <div class="loc">${esc(e.location)}</div>
+    <div class="muted">${esc(dateText(e.time))} · 地震編號 ${esc(e.no)}</div>
+    <div class="metrics">
+      <div class="metric"><span>震源深度</span><b>${esc(e.depth ?? "—")} <small>km</small></b></div>
+      <div class="metric"><span>最大震度</span><b>${esc(maxI)}</b></div>
+      <div class="metric"><span>震央座標</span><b style="font-size:14px">${e.lat==null?"—":esc(e.lat)+", "+esc(e.lon)}</b></div>
+    </div>
+    ${e.content?`<p class="note" style="margin-top:14px">${esc(e.content)}</p>`:""}
+    ${e.map?`<p class="note"><a style="color:var(--accent)" href="${esc(e.map)}" target="_blank" rel="noopener">查看震度圖</a></p>`:""}
+    ${e.web?`<p class="note"><a style="color:var(--accent)" href="${esc(e.web)}" target="_blank" rel="noopener">查看中央氣象署完整報告</a></p>`:""}`;
+  $("intensityList").innerHTML=e.areas.length?e.areas.map(a=>`<span class="intensity">${esc(a.name)} <b>${esc(a.value)}級</b></span>`).join(""):'<span class="muted">此筆報告未提供可解析的地區震度。</span>';
+  $("history").innerHTML=events.slice(0,12).map((x,i)=>`
+    <div class="event" data-index="${i}">
+      <div class="eventtop"><strong>規模 ${esc(x.magnitude ?? "—")} · ${esc(x.location)}</strong><span class="tag">${i===0?"最新":"地震報告"}</span></div>
+      <div class="muted">${esc(dateText(x.time))}　深度 ${esc(x.depth ?? "—")} km　最大震度 ${esc(maxIntensity(x.areas))}</div>
+    </div>`).join("");
+  document.querySelectorAll(".event").forEach(el=>el.addEventListener("click",()=>showEvent(Number(el.dataset.index))));
+}
+function showEvent(index) {
+  const e=currentEvents[index]; if(!e)return;
+  $("latest").innerHTML=`
+    <div class="mag">${esc(e.magnitude ?? "—")} <small>${esc(e.magnitudeType)}</small></div>
+    <div class="loc">${esc(e.location)}</div>
+    <div class="muted">${esc(dateText(e.time))} · 地震編號 ${esc(e.no)}</div>
+    <div class="metrics"><div class="metric"><span>震源深度</span><b>${esc(e.depth ?? "—")} km</b></div><div class="metric"><span>最大震度</span><b>${esc(maxIntensity(e.areas))}</b></div><div class="metric"><span>震央座標</span><b style="font-size:14px">${e.lat==null?"—":esc(e.lat)+", "+esc(e.lon)}</b></div></div>
+    ${e.content?`<p class="note">${esc(e.content)}</p>`:""}${e.web?`<p class="note"><a style="color:var(--accent)" href="${esc(e.web)}" target="_blank" rel="noopener">完整報告</a></p>`:""}`;
+  $("intensityList").innerHTML=e.areas.length?e.areas.map(a=>`<span class="intensity">${esc(a.name)} <b>${esc(a.value)}級</b></span>`).join(""):'<span class="muted">此筆報告未提供可解析的地區震度。</span>';
+}
+async function fetchData(isFirst=false) {
+  const key=$("apiKey").value.trim();
+  if(!key) { $("error").textContent="請先輸入 API 授權碼。"; return; }
+  $("refreshBtn").disabled=true; $("connectBtn").disabled=true;
+  $("connection").textContent="連線中…"; $("error").textContent="";
+  try {
+    const url=new URL(API);
+    url.searchParams.set("Authorization",key);
+    url.searchParams.set("format","JSON");
+    url.searchParams.set("limit","100");
+    const response=await fetch(url.toString(),{cache:"no-store"});
+    if(!response.ok) throw new Error(`HTTP ${response.status}：${response.statusText}`);
+    const data=await response.json();
+    if(data.success==="false" || data.success===false) throw new Error(data.message || "API 回傳失敗，請檢查授權碼與參數。");
+    const events=parsePayload(data);
+    if(!events.length) throw new Error("API 已連線，但沒有找到可辨識的 Earthquake 資料。請檢查回傳 JSON 結構。");
+    const fresh=events.filter(e=>!knownIds.has(e.id));
+    if(!isFirst && fresh.length && "Notification" in window && Notification.permission==="granted") {
+      const e=fresh[0];
+      new Notification(`新地震報告：規模 ${e.magnitude ?? "—"}`,{body:`${e.location}｜${dateText(e.time)}｜最大震度 ${maxIntensity(e.areas)}`});
+    }
+    events.forEach(e=>knownIds.add(e.id));
+    render(events);
+    $("connection").textContent="已連線 · CWA API";
+    $("liveStatus").textContent="監測中";
+    $("updatedAt").textContent="最後更新：" + new Date().toLocaleString("zh-TW",{timeZone:"Asia/Taipei"});
+    $("error").textContent="";
+    if(timer) clearInterval(timer);
+    timer=setInterval(()=>fetchData(false),POLL_MS);
+  } catch(err) {
+    $("connection").textContent="連線失敗";
+    $("liveStatus").textContent="連線異常";
+    $("error").textContent="取得資料失敗："+err.message+"\n若出現 Failed to fetch，可能是瀏覽器跨來源（CORS）限制；請改由自己的後端代理 API，不要將授權碼放在公開前端程式碼。";
+  } finally {
+    $("refreshBtn").disabled=false; $("connectBtn").disabled=false;
+  }
+}
+$("connectBtn").addEventListener("click",()=>fetchData(true));
+$("refreshBtn").addEventListener("click",()=>fetchData(false));
+$("notifyBtn").addEventListener("click",async()=>{
+  if(!("Notification" in window)){alert("此瀏覽器不支援桌面通知。");return;}
+  const permission=await Notification.requestPermission();
+  $("notifyBtn").textContent=permission==="granted"?"已啟用桌面通知":"未取得通知權限";
+});
+$("apiKey").addEventListener("keydown",e=>{if(e.key==="Enter")fetchData(true);});
+</script>
+</body>
+</html>
